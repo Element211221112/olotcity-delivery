@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d6fa5">
+<title>Olot Driver</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<section id="login" class="screen" hidden>
+  <div class="logo">🚗</div>
+  <h1>Haydovchi ilovasi</h1>
+  <p class="mut">Admin bergan 6 xonali kod bilan kiring</p>
+  <form id="lform" class="stack">
+    <label>Server manzili<input id="srv" type="url" inputmode="url" autocomplete="off" placeholder="https://....trycloudflare.com" required></label>
+    <label>Kirish kodi<input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" required></label>
+    <button class="btn big">Kirish</button>
+    <div id="lerr" class="err"></div>
+  </form>
+</section>
+
+<section id="main" class="screen" hidden>
+  <header>
+    <div><b id="dname"></b><small id="conn" class="mut"></small></div>
+    <button id="menu" class="icon" aria-label="Menyu">⋮</button>
+  </header>
+
+  <div id="shift" class="card shift"></div>
+  <div id="offer"></div>
+  <div id="active"></div>
+  <div id="open"></div>
+
+  <div class="card today" id="today"></div>
+  <p class="mut small center" id="gpsnote"></p>
+</section>
+
+<div id="sheet" hidden><div class="box" id="sbox"></div></div>
+<div id="toast" hidden></div>
+
+<script src="app.js"></script>
+</body>
+</html>

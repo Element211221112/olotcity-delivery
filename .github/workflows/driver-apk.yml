@@ -1,0 +1,51 @@
+# Haydovchi ilovasini (Android APK) GitHub'da avtomatik yig'ish.
+# driver-app/ papkasida o'zgarish push qilinsa ishga tushadi.
+# Tayyor APK: GitHub > Actions > oxirgi ishga tushish > Artifacts > olot-driver-apk
+name: Haydovchi ilovasi (APK)
+
+on:
+  push:
+    paths:
+      - 'driver-app/**'
+      - '.github/workflows/driver-apk.yml'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: driver-app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: driver-app/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Kutubxonalar
+        run: npm ci
+
+      - name: Web fayllarni Android'ga ko'chirish
+        run: npx cap sync android
+
+      - name: APK yig'ish
+        working-directory: driver-app/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: olot-driver-apk
+          path: driver-app/android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error

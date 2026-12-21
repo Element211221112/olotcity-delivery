@@ -1,17 +1,19 @@
 {
   "name": "yetkazib-berish",
-  "version": "0.1.0",
-  "description": "Ovqat yetkazib berish xizmati uchun Telegram bot (MVP)",
+  "version": "2.0.0",
+  "description": "Ovqat yetkazib berish: Telegram bot + admin panel + haydovchi ilovasi API",
   "main": "src/index.js",
   "scripts": {
     "start": "node src/index.js",
-    "dev": "node --watch src/index.js"
+    "dev": "node --watch src/index.js",
+    "tunnel": "cloudflared tunnel --url http://localhost:3000"
   },
   "engines": {
     "node": ">=18"
   },
   "dependencies": {
     "dotenv": "^16.4.5",
+    "express": "^5.3.0",
     "grammy": "^1.30.0"
   }
 }

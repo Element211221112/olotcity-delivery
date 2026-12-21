@@ -1,0 +1,20 @@
+{
+  "appId": "uz.olotcity.driver",
+  "appName": "Olot Driver",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https",
+    "cleartext": true
+  },
+  "android": {
+    "useLegacyBridge": true
+  },
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    },
+    "LocalNotifications": {
+      "iconColor": "#2aabee"
+    }
+  }
+}
