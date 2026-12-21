@@ -66,3 +66,5 @@ a.btn{display:flex;align-items:center;justify-content:center;text-decoration:non
 @keyframes pop{from{transform:scale(.96);opacity:0}}
 @keyframes up{from{transform:translateY(30px);opacity:0}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+#fatal{position:fixed;left:10px;right:10px;bottom:10px;background:#7f1d1d;color:#fff;padding:12px;border-radius:12px;font:13px/1.4 monospace;z-index:99;white-space:pre-wrap}

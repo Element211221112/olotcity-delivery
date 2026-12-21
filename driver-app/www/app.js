@@ -1,4 +1,11 @@
 // Haydovchi ilovasi: Android (Capacitor) va brauzerda bir xil ishlaydi
+
+// Kutilmagan xato bo'lsa — oq ekran o'rniga xabar ko'rsatamiz
+window.addEventListener('error', (e) => {
+  const f = document.getElementById('fatal');
+  if (f) { f.hidden = false; f.textContent = 'Xato: ' + (e.message || e) + '\nIlovani qayta oching. Takrorlansa, shu yozuvni adminga yuboring.'; }
+});
+
 (() => {
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -7,8 +14,18 @@
 
   const Cap = window.Capacitor;
   const native = Boolean(Cap && Cap.isNativePlatform && Cap.isNativePlatform());
-  const BgGeo = native ? Cap.registerPlugin('BackgroundGeolocation') : null;
-  const Notif = native ? Cap.registerPlugin('LocalNotifications') : null;
+  // Plaginlar capacitor.js (registerPlugin) orqali ulanadi; ulanmasa — oddiy brauzer GPS
+  function plugin(name) {
+    try {
+      const reg = (window.capacitorExports && window.capacitorExports.registerPlugin) || (Cap && Cap.registerPlugin);
+      return reg ? reg(name) : null;
+    } catch (e) {
+      console.error('Plagin ulanmadi:', name, e);
+      return null;
+    }
+  }
+  const BgGeo = native ? plugin('BackgroundGeolocation') : null;
+  const Notif = native ? plugin('LocalNotifications') : null;
 
   const store = {
     get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
@@ -118,10 +135,10 @@
 
   async function startGps() {
     gpsErr = '';
-    if (native) {
+    if (BgGeo) {
       if (watcherId) return;
       try {
-        await Notif.requestPermissions().catch(() => {});
+        if (Notif) await Notif.requestPermissions().catch(() => {});
         watcherId = await BgGeo.addWatcher(
           {
             backgroundTitle: 'Smenadasiz',
@@ -157,7 +174,7 @@
   }
 
   function stopGps() {
-    if (native && watcherId) { BgGeo.removeWatcher({ id: watcherId }).catch(() => {}); watcherId = null; }
+    if (BgGeo && watcherId) { BgGeo.removeWatcher({ id: watcherId }).catch(() => {}); watcherId = null; }
     if (geoWatch !== null) { navigator.geolocation.clearWatch(geoWatch); geoWatch = null; }
   }
 
@@ -177,7 +194,7 @@
         osc.stop(ctx.currentTime + t + 0.3);
       });
     } catch {}
-    if (native && document.hidden) {
+    if (Notif && document.hidden) {
       Notif.schedule({
         notifications: [{ id: o.id, title: '🆕 Yangi zakaz!', body: `${o.restaurant ? o.restaurant.name : ''} · ${som(o.fee)} yo'l haqi`}],
       }).catch(() => {});
