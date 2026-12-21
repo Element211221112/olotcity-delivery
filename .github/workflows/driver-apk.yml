@@ -10,6 +10,9 @@ on:
       - '.github/workflows/driver-apk.yml'
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -51,3 +54,16 @@ jobs:
           name: olot-driver-apk
           path: driver-app/android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+
+      # Telefondan bitta havola bilan yuklab olish uchun: Releases > olot-driver.apk
+      - name: APK nomini o'zgartirish
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk olot-driver.apk
+
+      - name: Release'ga qo'yish
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: driver-v${{ github.run_number }}
+          name: Haydovchi ilovasi v${{ github.run_number }}
+          body: Telefonga o'rnating — "Noma'lum manbalardan o'rnatish"ga ruxsat bering.
+          files: driver-app/olot-driver.apk
+          make_latest: true
