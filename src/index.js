@@ -17,6 +17,7 @@ bot.catch((err) => {
 
 require('./server').startServer();
 require('./services/dispatch').resume();
+require('./services/backup').startBackups();
 
 bot.start({
   allowed_updates: ['message', 'edited_message', 'callback_query', 'pre_checkout_query', 'my_chat_member'],

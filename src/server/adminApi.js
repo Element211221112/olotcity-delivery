@@ -85,6 +85,7 @@ function snapshot() {
   return {
     now: Date.now(),
     publicUrl: config.publicUrl,
+    backups: require('../services/backup').listBackups().slice(0, 5),
     paymentsEnabled: Boolean(config.paymentToken),
     fee: config.fee,
     statusLabels: STATUS,
@@ -175,6 +176,16 @@ function validLoc(l) {
 }
 
 router.get('/data', (req, res) => ok(res));
+
+// ---- Zaxira nusxa ----
+// Joriy bazani yuklab olish (panel: "Zaxira nusxani yuklab olish")
+router.get('/backup', (req, res) => {
+  store.flush();
+  const d = new Date();
+  const name = `olotcity-db-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
+  res.set('Content-Disposition', `attachment; filename="${name}"`);
+  res.type('application/json').send(JSON.stringify(store.db, null, 2));
+});
 
 // ---- Restoranlar ----
 router.post('/restaurants', (req, res) => {

@@ -36,7 +36,7 @@ Haydovchi ilovasi va telefondagi panel internetdagi **https** manzilga ulanadi.
 2. Ikkinchi terminalda: `npm run tunnel`
 3. Chiqqan `https://....trycloudflare.com` manzilni `.env` dagi `PUBLIC_URL` ga yozing va botni qayta ishga tushiring.
 
-⚠️ Bepul tunnel manzili har ishga tushganda **o'zgaradi** va kompyuter yoniq turishi kerak. Haydovchilar ilovada server manzilini yangilashi kerak bo'ladi. Doimiy manzil uchun keyin VPS + domen.
+⚠️ Bepul tunnel manzili har ishga tushganda **o'zgaradi** va kompyuter yoniq turishi kerak. Doimiy manzil uchun serverga joylang: **[deploy/README.md](deploy/README.md)** (VPS + domen, bitta buyruq bilan o'rnatiladi).
 
 ## 3. Restoranni ulash
 1. Panel → **Restoranlar** → nom yozib qo'shing, **Xaritada belgilash** bilan joylashuvini qo'ying, menyuni kiriting.
@@ -85,7 +85,9 @@ driver-app/                  — haydovchi ilovasi (Capacitor, Android)
 ```
 
 ## Keyingi qadamlar
-- [ ] VPS + domen (doimiy manzil, kompyuter o'chsa ham ishlaydi)
+- [x] VPS'ga o'rnatish to'plami (`deploy/`) va kundalik zaxira nusxa
+- [x] Takroriy buyurtma va saqlangan manzillar
+- [ ] Tayyor bo'lish vaqti, qishloq zonalari, baholash, kechikish ogohlantirishi
 - [ ] Play Market uchun imzolangan release
 - [ ] Haydovchiga push-bildirishnoma (Firebase)
 - [ ] JSON o'rniga PostgreSQL

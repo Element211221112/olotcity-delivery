@@ -135,6 +135,7 @@ label{display:grid;gap:4px;font-size:13px;color:var(--mut)}
 <div class="legend"><span><i class="dot" style="background:#dc2626"></i>Restoran</span><span><i class="dot" style="background:#16a34a"></i>Bo'sh haydovchi</span><span><i class="dot" style="background:#2aabee"></i>Zakazdagi</span><span><i class="dot" style="background:#f59e0b"></i>Mijoz (faol zakaz)</span><span><i class="dot" style="background:#9ca3af"></i>Eski joylashuv</span></div></div>
 <div><h2>Faol zakazlar</h2><div class="grid" id="active"></div></div>
 </div>
+<div class="card row" id="bk" style="margin-top:12px;justify-content:space-between"></div>
 </section>
 <section data-view="zakazlar" hidden>
 <h2>Zakazlar</h2>
@@ -238,6 +239,8 @@ function renderHome(active){
   $('kpi').innerHTML=k.map(([a,b])=>`<div><span>${a}</span><b>${esc(b)}</b></div>`).join('');
   $('active').innerHTML=active.map(orderCard).join('')||'<div class="card empty">Hozir faol zakaz yo\'q</div>';
   drawMap(active);
+  const b=(data.backups||[])[0];
+  $('bk').innerHTML=`<span class="mut" style="font-size:14px">💾 Zaxira nusxa: ${b?`oxirgisi <b>${esc(b.name.slice(3,13))}</b> (${Math.round(b.size/1024)} KB), har kuni avtomatik`:'hali olinmagan'}</span><a class="btn sm sec" style="display:inline-flex;align-items:center;text-decoration:none" href="/api/backup" download>Bazani yuklab olish</a>`;
 }
 
 let map=null,layer=null,fitted=false;

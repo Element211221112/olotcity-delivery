@@ -56,8 +56,97 @@ function restaurantsKeyboard() {
   return kb;
 }
 
+const short = (t, n) => (t.length > n ? t.slice(0, n - 1) + '…' : t);
+const ADDR_LABELS = { uy: '🏠 Uy', ish: '🏢 Ish', boshqa: '📍 Boshqa' };
+
+// Buyurtmani takrorlab bo'ladimi: savat bor va restoran hozir ishlayapti
+function repeatable(o) {
+  const r = o && o.cart && store.restaurant(o.restaurantId);
+  return Boolean(r && openRestaurants().includes(r) && Object.keys(o.cart).some((id) => r.menu.some((m) => m.id === Number(id))));
+}
+function lastRepeatable(c) {
+  if (!c) return null;
+  const mine = store.db.orders.filter((o) => o.customerId === c.id && o.status !== 'tolov_kutilmoqda');
+  for (let i = mine.length - 1; i >= 0; i--) if (repeatable(mine[i])) return mine[i];
+  return null;
+}
+
+// Manzil so'rash: saqlangan manzillar (bir bosishda) + joylashuv yoki matn
+async function askAddress(ctx, c) {
+  const saved = (c && c.addresses) || [];
+  if (saved.length) {
+    const kb = new InlineKeyboard();
+    saved.forEach((a, i) => kb.text(`${ADDR_LABELS[a.label] || a.label}: ${short(a.address.split('\n')[0], 24)}`, `c:addr:${i}`).row());
+    await ctx.reply('📍 Qayerga yetkazamiz? Saqlangan manzil:', { reply_markup: kb });
+  }
+  return ctx.reply(
+    saved.length
+      ? 'Yoki yangi manzil: joylashuvni yuboring yoki yozing 👇'
+      : '📍 Joylashuvingizni yuboring — yo\'l haqi aniq hisoblanadi va haydovchi sizni oson topadi.\n\nYoki manzilni yozing (qishloq, ko\'cha, mo\'ljal):',
+    { reply_markup: locationMenu },
+  );
+}
+
+function offerSave(ctx, c, order) {
+  if (!order.address) return;
+  const kb = new InlineKeyboard()
+    .text(ADDR_LABELS.uy, `c:sv:${order.id}:uy`).text(ADDR_LABELS.ish, `c:sv:${order.id}:ish`).row()
+    .text(ADDR_LABELS.boshqa, `c:sv:${order.id}:boshqa`).text('Kerak emas', `c:sv:${order.id}:no`);
+  return ctx.reply('💾 Bu manzilni saqlaysizmi? Keyingi safar bir bosishda tanlaysiz.', { reply_markup: kb }).catch(() => {});
+}
+
 module.exports = (bot) => {
   const priv = bot.chatType('private');
+
+  // ---- Takroriy buyurtma ----
+  bot.callbackQuery(/^c:rep:(\d+)$/, async (ctx) => {
+    const c = store.customerByUser(ctx.from.id);
+    const o = store.order(Number(ctx.match[1]));
+    if (!c || !o || o.customerId !== c.id) return ctx.answerCallbackQuery('Topilmadi.');
+    if (!repeatable(o)) return ctx.answerCallbackQuery('Bu restoran yoki taomlar hozir mavjud emas.');
+    const r = store.restaurant(o.restaurantId);
+    const cart = {};
+    let missing = 0;
+    for (const [id, q] of Object.entries(o.cart)) {
+      if (r.menu.some((m) => m.id === Number(id))) cart[id] = q;
+      else missing++;
+    }
+    const { lines, total } = cartSummary(r, cart);
+    const data = { restaurantId: r.id, cart, items: lines.map((l) => l.split(' — ')[0]).join(', '), foodTotal: total, repeatOf: o.id };
+    state.set(ctx.from.id, { step: 'address', data });
+    await ctx.answerCallbackQuery();
+    await ctx.reply(`🔁 ${esc(r.name)}\n🛒 ${esc(lines.join('\n'))}\nTaomlar: ${money(total)} (bugungi narxlarda)${missing ? '\n⚠️ Ba\'zi taomlar endi menyuda yo\'q — olib tashlandi.' : ''}`, { parse_mode: 'HTML' });
+    return askAddress(ctx, c);
+  });
+
+  // ---- Saqlangan manzilni tanlash ----
+  bot.callbackQuery(/^c:addr:(\d+)$/, async (ctx) => {
+    const c = store.customerByUser(ctx.from.id);
+    const st = state.get(ctx.from.id);
+    const a = c && (c.addresses || [])[Number(ctx.match[1])];
+    if (!st || st.step !== 'address' || !a) return ctx.answerCallbackQuery('Bu tanlov eskirgan.');
+    st.data.address = a.address;
+    st.data.location = a.location || null;
+    st.data.savedAddr = true;
+    await ctx.answerCallbackQuery();
+    await ctx.editMessageText(`📍 ${ADDR_LABELS[a.label] || a.label}: ${esc(a.address)}`, { parse_mode: 'HTML' });
+    return askConfirm(ctx, st);
+  });
+
+  // ---- Manzilni saqlash ----
+  bot.callbackQuery(/^c:sv:(\d+):(uy|ish|boshqa|no)$/, async (ctx) => {
+    const c = store.customerByUser(ctx.from.id);
+    const o = store.order(Number(ctx.match[1]));
+    if (!c || !o || o.customerId !== c.id) return ctx.answerCallbackQuery('Topilmadi.');
+    const label = ctx.match[2];
+    await ctx.answerCallbackQuery();
+    if (label === 'no') return ctx.editMessageText('Yaxshi, saqlanmadi.');
+    c.addresses = (c.addresses || []).filter((a) => a.label !== label || label === 'boshqa');
+    c.addresses.unshift({ label, address: o.address, location: o.location || null });
+    c.addresses = c.addresses.slice(0, 5);
+    store.save();
+    return ctx.editMessageText(`✅ Saqlandi: ${ADDR_LABELS[label]} — ${esc(o.address.split('\n')[0])}`, { parse_mode: 'HTML' });
+  });
 
   // ---- Ro'yxatdan o'tish ----
   priv.hears(BTN.I_AM_CUSTOMER, (ctx) => {
@@ -98,7 +187,15 @@ module.exports = (bot) => {
     if (!store.customerByUser(ctx.from.id)) return ctx.reply('Avval ro\'yxatdan o\'ting.', { reply_markup: guestMenu });
     if (!openRestaurants().length) return ctx.reply('Hozircha buyurtma qabul qiladigan restoran yo\'q.');
     state.set(ctx.from.id, { step: 'pick', data: { cart: {} } });
-    return ctx.reply('🍽 Restoranni tanlang:', { reply_markup: restaurantsKeyboard() });
+    const c = store.customerByUser(ctx.from.id);
+    const last = lastRepeatable(c);
+    const kb = new InlineKeyboard();
+    if (last) kb.text(`🔁 Takrorlash: ${short(last.items, 38)}`, `c:rep:${last.id}`).row();
+    openRestaurants().forEach((r, i) => {
+      kb.text(r.name, `c:rest:${r.id}`);
+      if (i % 2 === 1) kb.row();
+    });
+    return ctx.reply(last ? '🔁 Oxirgi buyurtmani takrorlang yoki restoranni tanlang:' : '🍽 Restoranni tanlang:', { reply_markup: kb });
   });
 
   priv.hears(BTN.MY_ORDERS, (ctx) => {
@@ -109,9 +206,12 @@ module.exports = (bot) => {
     return Promise.all(mine.map((o) => {
       const r = store.restaurant(o.restaurantId);
       const canCancel = ['yangi', 'tolov_kutilmoqda'].includes(o.status);
+      const kb = new InlineKeyboard();
+      if (canCancel) kb.text('🚫 Bekor qilish', `c:cx:${o.id}`);
+      else if (repeatable(o)) kb.text('🔁 Takrorlash', `c:rep:${o.id}`);
       return ctx.reply(`#${o.id} · ${esc(r ? r.name : '-')}\n${esc(o.items)}\n💰 ${money(orderTotal(o))}\n${STATUS[o.status]}`, {
         parse_mode: 'HTML',
-        reply_markup: canCancel ? new InlineKeyboard().text('🚫 Bekor qilish', `c:cx:${o.id}`) : undefined,
+        reply_markup: kb.inline_keyboard.flat().length ? kb : undefined,
       });
     }));
   });
@@ -158,6 +258,7 @@ module.exports = (bot) => {
         distanceKm: st.data.km,
         payMethod: online ? 'online' : 'cash',
       });
+      if (!st.data.savedAddr) offerSave(ctx, c, order);
       if (online) {
         await ctx.editMessageText(`✅ Buyurtma #${order.id} qabul qilindi!\n\n💳 To'lov qiling 👇 — to'lovdan keyin restoran tayyorlashni boshlaydi.`);
         const sent = await sendInvoice(order);
@@ -201,10 +302,7 @@ module.exports = (bot) => {
       st.step = 'address';
       await ctx.answerCallbackQuery();
       await ctx.editMessageText(`🛒 ${esc(st.data.items)}\nTaomlar: ${money(total)}`, { parse_mode: 'HTML' });
-      return ctx.reply(
-        '📍 Joylashuvingizni yuboring — yo\'l haqi aniq hisoblanadi va haydovchi sizni oson topadi.\n\nYoki manzilni yozing (qishloq, ko\'cha, mo\'ljal):',
-        { reply_markup: locationMenu },
-      );
+      return askAddress(ctx, c);
     }
 
     if (action === 'clear') st.data.cart = {};
